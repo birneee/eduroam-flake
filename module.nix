@@ -1,11 +1,13 @@
-{ unis, cat }:
+{ unis, fetchInstaller }:
 { config, lib, pkgs, utils, ... }:
 
 let
   cfg = config.networking.eduroam;
   passwordEnvFile = "/run/eduroam/password.env";
   university = lib.findFirst (uni: uni.name == cfg.university) null unis;
-  extracted = cat.fetchSettings pkgs ({ name = "profile-${toString cfg.profile.id}"; } // cfg.profile);
+  extracted = pkgs.runCommand "eduroam-settings-${cfg.university}" { } ''
+    ${pkgs.python3.interpreter} ${./extract-settings.py} ${fetchInstaller pkgs university} $out
+  '';
   # import from derivation: the settings are read from the downloaded installer
   settings = lib.importJSON "${extracted}/settings.json";
   identity =
@@ -43,28 +45,8 @@ in
   options.networking.eduroam = {
     enable = lib.mkEnableOption "eduroam in NetworkManager";
     university = lib.mkOption {
-      type = lib.types.nullOr (lib.types.enum (map (uni: uni.name) unis));
-      default = null;
-      description = "Name of a university in universities.nix, sets `profile`.";
-    };
-    profile = lib.mkOption {
-      type = lib.types.submodule {
-        options = {
-          id = lib.mkOption {
-            type = lib.types.int;
-            description = "Id of the CAT profile, list the profiles of an institution with `nix run .#list-eduroam-profiles <entityID>`.";
-          };
-          hash = lib.mkOption {
-            type = lib.types.str;
-            description = ''
-              Hash of the settings extracted from the installer of the profile.
-              Leave it empty to get it from the error message of the first build.
-            '';
-          };
-        };
-      };
-      example = { id = 5155; hash = "sha256-..."; };
-      description = "The CAT profile of any institution, if the university is not in universities.nix.";
+      type = lib.types.enum (map (uni: uni.name) unis);
+      description = "Name of the university in universities.nix.";
     };
     username = lib.mkOption {
       type = lib.types.str;
@@ -84,11 +66,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    networking.eduroam.profile = lib.mkIf (university != null) (lib.mkDefault { inherit (university) id hash; });
     assertions = [
       {
         assertion = lib.elem settings.eapOuter [ "PEAP" "TTLS" ];
-        message = "networking.eduroam: profile ${toString cfg.profile.id} uses ${settings.eapOuter}, only PEAP and TTLS are supported";
+        message = "networking.eduroam: ${cfg.university} uses ${settings.eapOuter}, only PEAP and TTLS are supported";
       }
       {
         assertion = config.networking.networkmanager.enable;

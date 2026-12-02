@@ -76,7 +76,7 @@ nix run .#list-eduroam-entityIDs
 Then add your university to `universities.nix` using its name and entityID.
 If your university offers several profiles, also add the name of the profile.
 
-Then run `./update.py` to add the id of the python script and the hash of the settings extracted from it.
+Then run `./update.py` to add the id and the hash of the python script.
 
 Then run the `nix run` command.
 
@@ -89,7 +89,6 @@ Reviewing this file manually tells us a lot about how Nix works!
 
 Declaratively adds the eduroam connection(s) of your university to NetworkManager.
 The settings and CA certificate are extracted from the installer at build time (import from derivation).
-Their hash is pinned, so only a change of the settings breaks the build, not a new release of the installer.
 Only PEAP and TTLS universities are supported.
 
 ```nix
@@ -117,17 +116,7 @@ Only PEAP and TTLS universities are supported.
 }
 ```
 
-Any institution in CAT works without being in `universities.nix`, set its profile instead of `university`:
-
-```nix
-networking.eduroam.profile = {
-  id = 5155; # nix run .#list-eduroam-profiles <entityID>, the entityID is listed by nix run .#list-eduroam-entityIDs
-  hash = ""; # the first build fails and prints the hash
-};
-```
-
-If the build fails with `hash mismatch in fixed-output derivation`, your university changed its settings, e.g. the CA certificate:
-run `nix flake update eduroam-flake` once the hashes are updated here, or update the hash of your profile.
+If the build fails with `hash mismatch in fixed-output derivation`, the installer of your university changed: run `nix flake update eduroam-flake` once the hashes are updated here.
 If the connection fails, check `journalctl -u eduroam-password -u NetworkManager-ensure-profiles`.
 
 ## Supported Universities:
