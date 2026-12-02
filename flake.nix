@@ -62,6 +62,10 @@
           list-eduroam-entityIDs =
             pkgs.writeShellScriptBin "list-eduroam-entityIDs"
               "${pkgs.curl}/bin/curl 'https://cat.eduroam.org/user/API.php?action=listAllIdentityProviders&api' | ${pkgs.jq}/bin/jq";
+          # nix run .#list-eduroam-profiles <entityID>
+          list-eduroam-profiles =
+            pkgs.writeShellScriptBin "list-eduroam-profiles"
+              "${pkgs.curl}/bin/curl --fail --silent --show-error \"https://cat.eduroam.org/user/API.php?action=listProfiles&api_version=2&lang=en&idp=$1\" | ${pkgs.jq}/bin/jq '.data'";
         });
     };
 }
