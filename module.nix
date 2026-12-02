@@ -1,13 +1,11 @@
-{ unis, fetchInstaller }:
+{ unis, cat }:
 { config, lib, pkgs, utils, ... }:
 
 let
   cfg = config.networking.eduroam;
   passwordEnvFile = "/run/eduroam/password.env";
   university = lib.findFirst (uni: uni.name == cfg.university) null unis;
-  extracted = pkgs.runCommand "eduroam-settings-${cfg.university}" { } ''
-    ${pkgs.python3.interpreter} ${./extract-settings.py} ${fetchInstaller pkgs university} $out
-  '';
+  extracted = cat.fetchSettings pkgs university;
   # import from derivation: the settings are read from the downloaded installer
   settings = lib.importJSON "${extracted}/settings.json";
   identity =

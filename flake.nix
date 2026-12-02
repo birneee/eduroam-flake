@@ -15,33 +15,16 @@
           overlays = [ ];
         });
       unis = import ./universities.nix;
-      fetchInstaller = pkgs: uni:
-        pkgs.fetchurl {
-          name = uni.name;
-          url = "https://cat.eduroam.org/user/API.php?action=downloadInstaller&lang=en&profile=${builtins.toString uni.id}&device=linux&generatedfor=user&openroaming=0";
-          sha256 = uni.hash or "";
-        };
+      cat = import ./cat.nix;
     in
     {
-      nixosModules.default = import ./module.nix { inherit unis fetchInstaller; };
+      nixosModules.default = import ./module.nix { inherit unis cat; };
       checks = forAllSystems (system: {
         check-settings =
           let
             pkgs = nixpkgsFor.${system};
-            downloadedFiles = map (fetchInstaller pkgs) unis;
           in
-          pkgs.stdenv.mkDerivation {
-            name = "download-files";
-            src = ./.;
-            buildPhase = ''
-              mkdir -p $out
-              ${nixpkgs.lib.concatMapStringsSep "\n" (file: ''
-                  cp ${file} $out/
-                '')
-                downloadedFiles}
-            '';
-            installPhase = "true";
-          };
+          pkgs.linkFarm "eduroam-settings" (map (uni: { name = uni.name; path = cat.fetchSettings pkgs uni; }) unis);
         write-password-env =
           let
             pkgs = nixpkgsFor.${system};
@@ -65,8 +48,12 @@
           (builtins.map
             (item: {
               name = "install-eduroam-${item.name}";
+              # downloaded at run time, the installer changes too often to pin its hash
               value = pkgs.writeShellScriptBin "install-eduroam-${item.name}" ''
-                ${python-with-dbus}/bin/python ${fetchInstaller pkgs item}
+                installer=$(mktemp)
+                trap 'rm -f "$installer"' EXIT
+                ${pkgs.curl}/bin/curl --fail --silent --show-error --location --output "$installer" '${cat.installerUrl item.id}'
+                ${python-with-dbus}/bin/python "$installer"
               '';
             })
             unis)
