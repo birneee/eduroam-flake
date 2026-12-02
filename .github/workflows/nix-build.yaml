@@ -57,6 +57,6 @@ jobs:
             Automatic pull request generated with `update.py`.
           labels: |
             bug
-          assignees: MayNiklas
-          reviewers: MayNiklas
+          assignees: birneee
+          reviewers: birneee
           draft: false
