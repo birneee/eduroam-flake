@@ -1,13 +1,13 @@
 #!/usr/bin/env nix-shell
 #! nix-shell -i python -p "python3.withPackages (ps: with ps; [ requests ])"
 
-# This script updates the ids and hashes in the universities.nix file
+# This script updates the ids and the hashes of the extracted settings in the universities.nix file
 
 import subprocess
 import sys
-import hashlib
-import base64
 import json
+import tempfile
+from pathlib import Path
 import requests
 
 API_URL = "https://cat.eduroam.org/user/API.php"
@@ -69,37 +69,23 @@ def check_linux_installer(profile_id: str) -> None:
         raise UpdateError(f"profile {profile_id} offers no Linux installer" + (f", it redirects to {redirects[0]}" if redirects else ""))
 
 
-def download_and_generate_sha256_hash(url: str) -> str:
+def hash_settings(profile_id: str) -> str:
     """
-    Fetch the tarball from the given URL.
-    Then generate a sha256 hash of the tarball.
+    Hash the settings extracted from the installer, like fetchSettings in cat.nix.
     """
-
     try:
-        # Download the file from the URL
-        response = requests.get(url)
-        response.raise_for_status()
-
-    except requests.exceptions.RequestException as e:
+        installer = query_api({"action": "downloadInstaller", "profile": profile_id, "device": "linux", "generatedfor": "user", "openroaming": 0}).content
+    except requests.RequestException as e:
         raise UpdateError(f"could not download the installer ({e})") from e
 
-    # Create a new SHA-256 hash object
-    sha256_hash = hashlib.sha256()
-
-    # Update the hash object with chunks of the downloaded content
-    for byte_block in response.iter_content(4096):
-        sha256_hash.update(byte_block)
-
-    # Get the hexadecimal representation of the hash
-    hash_value = sha256_hash.digest()
-
-    # Encode the hash value in base64
-    base64_hash = base64.b64encode(hash_value).decode("utf-8")
-
-    # Format it as "sha256-{base64_hash}"
-    sri_representation = f"sha256-{base64_hash}"
-
-    return sri_representation
+    with tempfile.TemporaryDirectory() as tmp:
+        installer_path = Path(tmp) / "installer.py"
+        settings_path = Path(tmp) / "settings"
+        installer_path.write_bytes(installer)
+        result = subprocess.run([sys.executable, "-I", "extract-settings.py", installer_path, settings_path], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise UpdateError(f"could not extract the settings from the installer:\n{result.stderr}")
+        return subprocess.check_output(["nix", "hash", "path", settings_path], text=True).strip()
 
 
 def to_nix(value) -> str:
@@ -120,16 +106,14 @@ for university in universities:
     try:
         profile = find_profile(university, list_profiles(university["idp"]))
         check_linux_installer(profile["id"])
-        sri_hash = download_and_generate_sha256_hash(
-            f"https://cat.eduroam.org/user/API.php?action=downloadInstaller&lang=en&profile={profile['id']}&device=linux&generatedfor=user&openroaming=0"
-        )
+        settings_hash = hash_settings(profile["id"])
     except UpdateError as e:
-        # the entry keeps the last known installer, the build fails if it is no longer available
+        # the entry keeps the last known settings, the build fails if they changed
         print(f"Error: {e}")
         failures[university["name"]] = e
         continue
     university["id"] = int(profile["id"])
-    university["hash"] = sri_hash
+    university["hash"] = settings_hash
 
 # keep the comments above the list, one university per line keeps the diffs readable
 with open("universities.nix", "r") as file:
