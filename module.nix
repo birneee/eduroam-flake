@@ -1,10 +1,11 @@
-{ self, unis }:
+{ unis, cat }:
 { config, lib, pkgs, utils, ... }:
 
 let
   cfg = config.networking.eduroam;
   passwordEnvFile = "/run/eduroam/password.env";
-  extracted = self.packages.${pkgs.stdenv.hostPlatform.system}."eduroam-settings-${cfg.university}";
+  university = lib.findFirst (uni: uni.name == cfg.university) null unis;
+  extracted = cat.fetchSettings pkgs university;
   # import from derivation: the settings are read from the downloaded installer
   settings = lib.importJSON "${extracted}/settings.json";
   identity =
