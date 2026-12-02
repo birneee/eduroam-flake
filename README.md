@@ -117,8 +117,17 @@ Only PEAP and TTLS universities are supported.
 }
 ```
 
+Any institution in CAT works without being in `universities.nix`, set its profile instead of `university`:
+
+```nix
+networking.eduroam.profile = {
+  id = 5155; # nix run .#list-eduroam-profiles <entityID>, the entityID is listed by nix run .#list-eduroam-entityIDs
+  hash = ""; # the first build fails and prints the hash
+};
+```
+
 If the build fails with `hash mismatch in fixed-output derivation`, your university changed its settings, e.g. the CA certificate:
-run `nix flake update eduroam-flake` once the hashes are updated here.
+run `nix flake update eduroam-flake` once the hashes are updated here, or update the hash of your profile.
 If the connection fails, check `journalctl -u eduroam-password -u NetworkManager-ensure-profiles`.
 
 ## Supported Universities:
