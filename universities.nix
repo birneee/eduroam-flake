@@ -8,7 +8,7 @@
   { name = "flensburg"; idp = 5186; id = 5188; hash = "sha256-5dJCSFxMIc9r8DHRyE6SpQc6S+hePMMKIC6OFUnjgMI="; }
   { name = "koeln"; idp = 5133; id = 5440; hash = "sha256-RVS7WjCeK1akcRgX2RdiogX+xQ++g+FoBtDBsyQ32Fk="; }
   { name = "leipzig"; idp = 5198; profile = "Uni Leipzig"; id = 16715; hash = "sha256-cgOTg6pmZ9REw1nqzsua4Irf4F9srF/9Swi/AiUgSYw="; }
-  { name = "lund"; idp = 433; id = 1338; hash = "sha256-EGToHG4uGbUQRj1Atyi9cKkSNO5ChpzMGWyeviVaSAs="; }
+  { name = "lund"; idp = 433; id = 1338; hash = "sha256-Df0TpTRv9HG7ybL5OIGwtP8u19HJCtfNA1bIHZXgf+8="; }
   { name = "roskilde"; idp = 562; profile = "Roskilde University's Eduroam"; id = 949; hash = "sha256-hhCab+QxHhAhBLdFsmFqGBx2cG0sV8Oy7G49k2HqFfA="; }
   { name = "strathclyde"; idp = 140; id = 2316; hash = "sha256-oMvjwooDZxuB7efHrPc8J53BowilQLW7k2JidCWnolU="; }
   { name = "tudo"; idp = 5208; id = 5411; hash = "sha256-Nvd1eG2hOrt4ZF+w0uoRVNIBgWalN63omAIaddA20RA="; }
